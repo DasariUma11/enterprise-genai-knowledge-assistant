@@ -1,0 +1,70 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: genai-assistant
+  namespace: genai-assistant
+  labels:
+    app: enterprise-genai-knowledge-assistant
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: enterprise-genai-knowledge-assistant
+  template:
+    metadata:
+      labels:
+        app: enterprise-genai-knowledge-assistant
+    spec:
+      containers:
+        - name: app
+          image: IMAGE_PLACEHOLDER
+          imagePullPolicy: Always
+          ports:
+            - name: api
+              containerPort: 8000
+            - name: ui
+              containerPort: 8501
+          env:
+            - name: API_BASE_URL
+              value: "http://127.0.0.1:8000"
+            - name: ANONYMIZED_TELEMETRY
+              value: "False"
+            - name: GOOGLE_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: genai-assistant-secrets
+                  key: google-api-key
+          volumeMounts:
+            - name: data
+              mountPath: /app/data
+            - name: logs
+              mountPath: /app/logs
+          readinessProbe:
+            httpGet:
+              path: /healthcheck
+              port: 8000
+            initialDelaySeconds: 15
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 6
+          livenessProbe:
+            httpGet:
+              path: /healthcheck
+              port: 8000
+            initialDelaySeconds: 30
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+            limits:
+              cpu: "1"
+              memory: 2Gi
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: genai-assistant-data
+        - name: logs
+          emptyDir: {}

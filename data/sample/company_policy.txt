@@ -1,0 +1,34 @@
+Company Name: Acme Technologies Pvt. Ltd.
+Industry: Enterprise Software Solutions
+Founded: 2018
+Headquarters: Bangalore, India
+
+About Acme Technologies:
+Acme Technologies is a leading provider of cloud-based enterprise solutions.
+The company specializes in AI-powered document management, workflow automation,
+and business intelligence platforms for mid-to-large enterprises.
+
+Key Products:
+1. DocuMind AI - Intelligent document processing and Q&A platform
+2. FlowAutomate - Business process automation suite
+3. InsightDash - Real-time analytics dashboard
+
+Annual Revenue (FY 2024-25): INR 45 Crores
+Employee Count: 320
+Key Clients: Banking, Healthcare, Manufacturing sectors
+
+Leave Policy:
+- Annual Leave: 18 days per year
+- Sick Leave: 10 days per year
+- Maternity Leave: 26 weeks as per government norms
+- Carry Forward: Up to 5 unused annual leave days
+
+Remote Work Policy:
+- Hybrid model: 3 days office, 2 days remote
+- Full remote available for senior engineers with manager approval
+- Core hours: 10:00 AM - 4:00 PM IST
+
+Contact:
+HR Department: hr@acmetech.com
+Support: support@acmetech.com
+Website: www.acmetech.example.com

@@ -1,0 +1,43 @@
+# Virtual environments
+venv/
+.venv/
+env/
+
+# Git
+.git/
+.gitignore
+
+# Logs and runtime data
+logs/
+data/uploads/
+data/chroma_db/
+
+# IDE and editor
+.cursor/
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Python cache
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+
+# Environment files (secrets)
+.env
+.env.*
+!.env.example
+!.env.production.example
+
+# Deployment MCP server (not needed in app image)
+deploy/mcp_server/
+deploy/requirements-mcp.txt
+deploy/.env
+
+# Documentation and misc
+*.md
+!README.md
+*.zip

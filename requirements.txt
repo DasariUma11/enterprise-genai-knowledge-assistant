@@ -1,0 +1,26 @@
+# Core
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+streamlit==1.41.1
+python-multipart==0.0.20
+python-dotenv==1.0.1
+pydantic==2.10.4
+pydantic-settings==2.7.0
+
+# Document processing
+pypdf==5.1.0
+pandas==2.2.3
+openpyxl==3.1.5
+
+# Vector store & embeddings
+chromadb==0.5.23
+langchain==0.3.14
+langchain-google-genai==2.0.8
+langchain-chroma==0.2.0
+langchain-text-splitters==0.3.4
+
+# Agent orchestration
+langgraph==0.2.60
+
+# Utilities
+httpx==0.28.1

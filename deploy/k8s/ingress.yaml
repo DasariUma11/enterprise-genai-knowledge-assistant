@@ -1,0 +1,21 @@
+# Template — rendered at deploy time when INGRESS_HOST is set.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: genai-assistant-ingress
+  namespace: genai-assistant
+  annotations:
+    kubernetes.io/ingress.class: INGRESS_CLASS_PLACEHOLDER
+    # Optional: kubernetes.io/ingress.global-static-ip-name: INGRESS_STATIC_IP_PLACEHOLDER
+spec:
+  rules:
+    - host: INGRESS_HOST_PLACEHOLDER
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: genai-assistant-ui
+                port:
+                  number: 80
