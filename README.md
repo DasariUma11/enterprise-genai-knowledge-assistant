@@ -65,7 +65,7 @@ enterprise-genai-knowledge-assistant/
 │   ├── test_local.py                # Local API end-to-end test
 │   ├── test_docker_local.sh         # Docker smoke test
 │   ├── index_samples.py             # Pre-index demo documents
-│   └── create_submission_zip.sh     # Submission packaging
+│   
 ├── data/
 │   └── sample/                      # Demo documents
 ├── .dockerignore
@@ -204,17 +204,6 @@ Opens at `http://<EXTERNAL_IP>/` when complete.
 
 ---
 
-## Project Submission Packaging
-
-To bundle the finished project while skipping local development caches and secrets, run:
-
-```bash
-bash scripts/create_submission_zip.sh
-```
-
-Creates `enterprise-genai-knowledge-assistant-submission.zip` in the parent directory, excluding `venv/`, `.env`, `data/chroma_db/`, `logs/`, and deploy secrets.
-
----
 
 ## Documentation
 
