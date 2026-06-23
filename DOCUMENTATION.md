@@ -22,6 +22,7 @@
 10. [Challenges Faced](#10-challenges-faced)
 11. [Assumptions & Security](#11-assumptions--security)
 12. [Enterprise Productionization Roadmap](#12-enterprise-productionization-roadmap)
+13. [Technical Reference](#13-technical-reference)
 
 ---
 
@@ -55,11 +56,15 @@ This application enables users to **upload enterprise documents** (PDF, TXT, CSV
 
 ## 2. Architecture Diagram
 
-Technical Architecture
+### Technical Architecture Diagram
 
-*Figure 1 — System architecture (image file: `docs/Technical_Architecture.png`). To add or replace diagrams, save a `.png` / `.jpg` under `docs/` and reference it with `![alt text](docs/your-image.png)` — do not paste binary image data into this file.*
+![Technical Architecture Diagram](https://raw.githubusercontent.com/DasariUma11/enterprise-genai-knowledge-assistant/main/docs/Technical_Architecture.png)
 
-The ASCII diagram below matches the same layout for plain-text readers:
+*Figure 1 — Enterprise GenAI Knowledge Assistant system architecture: Streamlit + FastAPI presentation layer, document ingestion and ChromaDB storage, LangGraph agent pipeline (Planner → Retriever → Reasoner → Validator), and GCP deployment (Docker Hub → GKE).*
+
+If the diagram does not render, open it directly: [docs/Technical_Architecture.png](./docs/Technical_Architecture.png)
+
+### ASCII Diagram (plain-text reference)
 
 ```
 ┌─────────────────────────────────────────────────────────────────────┐
@@ -97,11 +102,11 @@ The ASCII diagram below matches the same layout for plain-text readers:
                               │
                               ▼
 ┌─────────────────────────────────────────────────────────────────────┐
-│              INGESTION & STORAGE LAYER (Yellow)                    │
+│              INGESTION & STORAGE LAYER                               │
 │  ┌─────────────────┐  ┌──────────────────┐  ┌──────────────────┐  │
 │  │ document_ingestion.py │→ │ chroma_vector_store.py │→ │ Embedding API │  │
-│  │ Parse/Validate/ │  │ Recursive Split  │  │ text-embedding   │  │
-│  │ Clean (MD5 hash)│  │ 1000 chars +     │  │ -004 (768-dim)   │  │
+│  │ Parse/Validate/ │  │ Recursive Split  │  │ gemini-embedding │  │
+│  │ Clean (MD5 hash)│  │ 1000 chars +     │  │ -001             │  │
 │  │ PDF/TXT/CSV/    │  │ 200 overlap      │  └────────┬─────────┘  │
 │  │ XLSX/XLS        │  │ check_existing() │           │            │
 │  └─────────────────┘  └──────────────────┘           ▼            │
@@ -114,26 +119,26 @@ The ASCII diagram below matches the same layout for plain-text readers:
                               Query                     │ Top-K cosine
                               ▼                         │ similarity
 ┌─────────────────────────────────────────────────────────────────────┐
-│              ORCHESTRATION LAYER (Blue) — LangGraph rag_agent_graph.py │
+│              ORCHESTRATION LAYER — LangGraph rag_agent_graph.py      │
 │                                                                      │
 │  ┌──────────┐   ┌────────────┐   ┌──────────────┐   ┌───────────┐ │
 │  │ PLANNER  │ → │ RETRIEVER  │ → │ REASONER     │ → │ VALIDATOR │ │
 │  │ Node     │   │ Node       │   │ Node         │   │ Node      │ │
 │  │ Decide   │   │ Top-5      │   │ Analyze      │   │ Grounding │ │
-│  │ steps    │   │ chunks     │   │ context      │   │ & safety  │ │
+│  │ steps    │   │ chunks     │   │ context      │   │ & safety  │  │
 │  └──────────┘   └────────────┘   └──────┬───────┘   └─────┬─────┘ │
 │                                         │                  │       │
 │                                         ▼                  ▼       │
 │                              ┌──────────────────────────────────┐  │
-│                              │ REASONING LAYER (Grey)           │  │
+│                              │ REASONING LAYER                  │  │
 │                              │ Google Gemini 2.5 Flash          │  │
 │                              │ Grounded response generation     │  │
 │                              └──────────────────────────────────┘  │
 └─────────────────────────────────────────────────────────────────────┘
 
 ┌─────────────────────────────────────────────────────────────────────┐
-│              DEPLOYMENT (Green) —  GCP Pipeline              │
-│  Docker Build → Docker Hub → GKE Deployment → Load Balancer       │
+│              DEPLOYMENT — GCP Pipeline                               │
+│  Docker Build → Docker Hub → GKE Deployment → Load Balancer         │
 └─────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -174,28 +179,7 @@ The ASCII diagram below matches the same layout for plain-text readers:
 
 ### Flow
 
-```
-User Question
-    │
-    ▼
-[Planner Node] ── "What steps are needed?"
-    │
-    ▼
-[Retriever Node] ── Embed query → ChromaDB Top-5 similarity search
-    │
-    ▼
-[Reasoner Node] ── Gemini generates answer ONLY from retrieved context
-    │
-    ▼
-[Validator Node] ── Check grounding, empty output, unsafe patterns
-    │
-    ▼
-Final Response (answer + sources + validation notes)
-```
-
-### Agent Workflow Diagram
-
-The LangGraph pipeline runs **sequentially**: Planner → Retriever → Reasoner → Validator → State Incrementer → END (see `app/agents/rag_agent_graph.py`).
+The LangGraph pipeline runs **sequentially** in `app/agents/rag_agent_graph.py`: Planner → Retriever → Reasoner → Validator → State Incrementer → END.
 
 ```mermaid
 flowchart LR
@@ -210,42 +194,6 @@ flowchart LR
     P -.->|Gemini 2.5 Flash| G[[Google Gemini API]]
     RE -.->|Gemini 2.5 Flash| G
 ```
-
-**ASCII version:**
-
-```
-                    ┌─────────────────────────────────────────────────────────┐
-                    │              LangGraph Agent Pipeline                    │
-                    └─────────────────────────────────────────────────────────┘
-
-  User Question
-       │
-       ▼
-  ┌──────────┐    plan (2–4 steps)     ┌────────────┐    Top-5 chunks
-  │ PLANNER  │ ──────────────────────► │ RETRIEVER  │ ──────────────────┐
-  │          │                           │            │                   │
-  │ Gemini   │                           │ Embed +    │                   ▼
-  │ LLM      │                           │ ChromaDB   │            ┌──────────┐
-  └──────────┘                           │ search     │            │ ChromaDB │
-       │                                 └────────────┘            └──────────┘
-       │                                       │
-       │                                       ▼
-       │                                 ┌──────────┐    reasoning + answer
-       │                                 │ REASONER │ ──────────────────┐
-       │                                 │          │                   │
-       │                                 │ Gemini   │                   ▼
-       │                                 │ LLM      │            ┌───────────┐
-       │                                 └──────────┘            │ VALIDATOR │
-       │                                       │                 │ grounding │
-       │                                       └────────────────►│ + safety  │
-       │                                                         └─────┬─────┘
-       │                                                               │
-       │                                                               ▼
-       │                                                    Final Response
-       │                                              (answer + sources + notes)
-       └──────────────────────────────────────────────────────────────────────►
-```
-
 
 | Node          | Implementation       | Key behavior                                          |
 | ------------- | -------------------- | ----------------------------------------------------- |
@@ -594,51 +542,6 @@ flowchart TB
     end
 ```
 
-**ASCII version:**
-
-```
-  User (Browser)
-       │
-       │  http://<EXTERNAL_IP>/
-       ▼
-  ┌─────────────────────────────────────┐
-  │   GCP Load Balancer (Service)      │
-  │   genai-assistant-ui               │
-  │   port 80  →  targetPort 8501      │
-  └──────────────────┬──────────────────┘
-                     │
-                     ▼
-  ┌─────────────────────────────────────────────────────────────┐
-  │                    GKE Cluster                               │
-  │              namespace: genai-assistant                      │
-  │  ┌───────────────────────────────────────────────────────┐  │
-  │  │  Pod: genai-assistant (python main.py)                 │  │
-  │  │                                                         │  │
-  │  │  ┌─────────────────┐      ┌─────────────────────────┐ │  │
-  │  │  │ Streamlit UI    │─────►│ FastAPI Backend         │ │  │
-  │  │  │ :8501 (public)  │ POST │ :8000 (127.0.0.1 only)  │ │  │
-  │  │  └─────────────────┘      └───────────┬─────────────┘ │  │
-  │  │                                         │               │  │
-  │  │                                         ▼               │  │
-  │  │                          ┌──────────────────────────┐   │  │
-  │  │                          │ Agent Pipeline           │   │  │
-  │  │                          │ Planner→Retriever→       │   │  │
-  │  │                          │ Reasoner→Validator       │   │  │
-  │  │                          └──────┬──────────┬────────┘   │  │
-  │  │                                 │          │            │  │
-  │  │                                 ▼          ▼            │  │
-  │  │                          ┌──────────┐  ┌─────────────┐  │  │
-  │  │                          │ ChromaDB │  │ Google      │  │  │
-  │  │                          │ (PVC     │  │ Gemini API  │  │  │
-  │  │                          │ /app/data)│  │ (external)  │  │  │
-  │  │                          └──────────┘  └─────────────┘  │  │
-  │  └───────────────────────────────────────────────────────┘  │
-  └─────────────────────────────────────────────────────────────┘
-
-  Deploy path: Docker Build → Docker Hub → kubectl apply → LoadBalancer IP
-```
-
-
 | Component     | Manifest / config            | Notes                                    |
 | ------------- | ---------------------------- | ---------------------------------------- |
 | Load Balancer | `deploy/k8s/service.yaml`    | Exposes Streamlit only (port 80)         |
@@ -847,9 +750,7 @@ docker buildx imagetools inspect "${DOCKER_HUB_USERNAME}/${IMAGE_NAME}:${IMAGE_T
 
 ### Deployment Pipeline Overview
 
-```
-Deploy Trigger → Build Docker Image → Push to Docker Hub → GKE Deploy → LoadBalancer
-```
+Deploy path: Docker build → Docker Hub push → GKE deploy → LoadBalancer.
 
 
 | Component                 | Role                                            |
@@ -986,3 +887,15 @@ This section defines the **next steps** required to elevate the current containe
 | Observability      | File + console logging                                                                    | Centralized logs, metrics (Prometheus), distributed tracing, audit trail                       |
 | Tenancy            | Single-tenant (one knowledge base per instance)                                           | Multi-tenant with per-team document isolation and ACLs                                         |
 | Compliance         | Basic input/output guardrails                                                             | GDPR/CCPA data retention, right-to-delete, SOC 2–aligned controls                              |
+
+---
+
+## 13. Technical Reference
+
+- **GitHub Repository:** [github.com/DasariUma11/enterprise-genai-knowledge-assistant](https://github.com/DasariUma11/enterprise-genai-knowledge-assistant)
+- **Quick Start:** [README.md](README.md)
+- **Architecture Diagram:** [docs/Technical_Architecture.png](docs/Technical_Architecture.png)
+- **GKE Deployment:** [DOCUMENTATION.md §7 — Deployment](DOCUMENTATION.md#7-deployment) · [Google Kubernetes Engine docs](https://cloud.google.com/kubernetes-engine/docs)
+- **Docker Hub:** [docs.docker.com/docker-hub](https://docs.docker.com/docker-hub/)
+- **Google AI Studio (API key):** [aistudio.google.com/apikey](https://aistudio.google.com/apikey)
+- **Local App:** Streamlit UI at [http://localhost:8501](http://localhost:8501) · FastAPI docs at [http://localhost:8000/docs](http://localhost:8000/docs)
